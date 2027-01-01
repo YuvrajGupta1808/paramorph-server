@@ -10,11 +10,12 @@ The server will own the database. Everything stored in a Paramorph account will 
 
 ### Works today
 
-No code yet. Apart from this README, the repo holds only shared setup files, such as the CI workflows (automatic checks on GitHub), the coding rules in `CLAUDE.md` and the template for plans.
+No code yet. Apart from this README, the repo holds only shared setup files, such as the CI workflows (automatic checks on GitHub), the coding rules in `CLAUDE.md` and the plans in `.plans/`.
 
 ### Planned
 
 - An API that the app calls.
+- Changing a part in plain words, on one computer and without a login. [The plan](.plans/part-changes.md) is on hold.
 - Checking a part online, with the files kept private and deleted afterwards ([REL-8 and REL-9](https://github.com/YuvrajGupta1808/paramorph-studio/blob/develop/docs/product-requirements.md#rel-putting-it-online)).
 - Downloading your projects and deleting your account ([ACC-8](https://github.com/YuvrajGupta1808/paramorph-studio/blob/develop/docs/product-requirements.md#login-and-accounts)).
 - Saving projects to an account, in a PostgreSQL database, so that a person can save on one computer and open on another ([ACC-6](https://github.com/YuvrajGupta1808/paramorph-studio/blob/develop/docs/product-requirements.md#login-and-accounts)).

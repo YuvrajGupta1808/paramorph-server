@@ -13,7 +13,7 @@ A small program on the owner's computer takes a person's words from the app, let
 ## Out of scope
 
 - The login, the credit count and anything online. [What is missing for that](#before-it-goes-online) is listed, not planned.
-- What the AI is asked and how its answer is checked. That is in [core](https://github.com/YuvrajGupta1808/paramorph-core/blob/develop/.plans/part-changes.md).
+- What the AI is asked and how its answer is checked. That is in [core](https://github.com/YuvrajGupta1808/paramorph-core/blob/develop/.plans/part-changes/README.md).
 
 ## Approach
 
@@ -43,13 +43,15 @@ There is no login in this version. Any website that is open in the same browser 
 
 - It listens on `127.0.0.1` only, so no other computer reaches it.
 - It answers only when the `Origin` of the request is exactly `PARAMORPH_APP_URL` and the `Host` is its own address. The check is on every route, and a request without an `Origin` is refused too.
-- The app's page has another address than the server, so the browser first asks the server for permission (CORS). The server gives it to `PARAMORPH_APP_URL` only, for `GET`, `POST` and the header `Content-Type`.
+- Both `POST` routes need an anti-forgery token in the header `X-CSRF-TOKEN`. The server makes a random one at its start and gives it out with `GET /api/sessions/current`. Another website can send a request, but the browser does not let it read the answer, so it never gets the token. A cookie is not needed for this.
+- The app's page has another address than the server, so the browser first asks the server for permission (CORS). The server gives it to `PARAMORPH_APP_URL` only, for `GET`, `POST` and the headers `Content-Type` and `X-CSRF-TOKEN`.
 - It starts without a credit count only when `ASPNETCORE_ENVIRONMENT` is `Development` and each of its addresses is `127.0.0.1`. In every other case it stops at the start and says what is wrong.
 
 ### Settings
 
 | Name | Example |
 | --- | --- |
+| `ASPNETCORE_ENVIRONMENT` | `Development`. Without it the server does not start |
 | `ASPNETCORE_URLS` | `http://127.0.0.1:5280` |
 | `PARAMORPH_AI_COMPANY` | `Example AI`, the name that the app shows |
 | `PARAMORPH_ALLOW_PAID_REQUESTS` | `no` |
@@ -63,12 +65,13 @@ The messages on them are in [core](https://github.com/YuvrajGupta1808/paramorph-
 
 | Method and path | Sends | Answers |
 | --- | --- | --- |
-| `GET /api/ai-service` | Nothing | `200` with the name of the AI company |
+| `GET /api/sessions/current` | Nothing | `200` with `aiCompany` and `csrfToken` |
 | `POST /api/part-changes` | The person's words and the part description | `200` with the next step |
 | `POST /api/part-changes/{changeId}/attempts` | The number of the try, and the new part description or the problem | `200` with the next step |
 
 - The steps are those in the [AI loop](https://github.com/YuvrajGupta1808/paramorph-core/blob/develop/.plans/part-changes/ai-loop.md#two-calls). `impossible` and `gaveUp` are normal answers and come with `200`.
 - The app shows the name of the AI company before the first request (CHG-11). It comes from the settings, so no name is in the code.
+- `GET /api/sessions/current` is the route of the [sign-in plan](https://github.com/YuvrajGupta1808/paramorph-studio/blob/develop/.plans/sign-in-and-credits/api.md), which also sends `csrfToken` with it. So the app works the same way once people can sign in.
 - The server makes the ID of the change.
 - To stop, the app closes the request. The server then ends the question to the AI. No extra route is needed.
 - No message goes to the server when the person presses Accept or Reject. The change is over by then.
@@ -76,9 +79,11 @@ The messages on them are in [core](https://github.com/YuvrajGupta1808/paramorph-
 | Code | When |
 | --- | --- |
 | `400` | The body breaks the format |
+| `403` `request-not-trusted` | The `Origin`, the `Host` or the anti-forgery token is wrong or missing. The app reads the token again and tries once more, because a restarted server has a new one |
 | `404` | The change is unknown, over, or was replaced by a newer one |
 | `409` | The try has the wrong number, or is being worked on already |
 | `413` | The body is over 512 KB. The largest allowed part takes about 250 KB (estimate: 1,000 faces at 250 bytes) |
+| `500` | An unexpected error, without details |
 
 Errors have the form that the sign-in plan uses: `application/problem+json` with a fixed `code`, and no exception, path or text from the request.
 
@@ -86,23 +91,27 @@ Errors have the form that the sign-in plan uses: `application/problem+json` with
 
 | What happens | Result |
 | --- | --- |
-| The connection is lost while the AI works | The app says so, and the part is unchanged. Sending the words again is a new change and costs a credit |
+| The AI is slow, down, refuses the key or has no money left | `200` with the step `unavailable`, because it is an expected result of the loop. Core sets the [time limit and the repeats](https://github.com/YuvrajGupta1808/paramorph-core/blob/develop/.plans/ai-client.md#the-client): 60 seconds for a question, 120 for a step. The part is unchanged |
+| The connection is lost while the AI works | The app says so, and the part is unchanged. Sending the words again is a new change and a new paid request to the AI |
 | The page is closed or loaded again | The same. The server drops the old change when a new one starts |
-| The change is started in a second window | The second one wins. The first gets `404` and says that another window started a change |
+| The change is started in a second window | The second one wins. The first gets `404` |
 | The server is stopped | Its memory is empty. The next try gets `404` |
+
+The server cannot tell why a change is gone. So for every `404` the app says the same: "This change is no longer open. The part was not changed."
 
 ## Steps
 
 - [ ] The program with its routes, for one computer only, in one pull request
 
-It needs `paramorph-core` 0.2.0, and the shared CI has to check out submodules. The second is pull request 2 of the [sign-in plan](https://github.com/YuvrajGupta1808/paramorph-studio/blob/develop/.plans/sign-in-and-credits/infra.md#the-shared-ci). Whichever plan gets there first makes that change.
+It needs the release of `paramorph-core` that holds the change request and the loop, and the shared CI has to check out submodules. The second is pull request 2 of the [sign-in plan](https://github.com/YuvrajGupta1808/paramorph-studio/blob/develop/.plans/sign-in-and-credits/infra.md#the-shared-ci). Whichever plan gets there first makes that change.
 
 ## How it is tested
 
 With the real program in the test (`WebApplicationFactory`) and the fake AI client:
 
 - The whole way of one change, from the first request to the receipt, with the example files of the plate.
-- No `Origin`, a wrong `Origin` and a wrong `Host` are refused on each route, and the AI is not asked.
+- No `Origin`, a wrong `Origin` and a wrong `Host` are refused on each route, and the AI is not asked. The same holds for a `POST` without the token and one with the token of an earlier start.
+- An AI client that fails and one that never answers give the step `unavailable`, with a fake clock.
 - The browser's question for permission gets a yes for the right address and none for a wrong one.
 - Each missing setting stops the start. So does `PARAMORPH_ALLOW_PAID_REQUESTS=no` with the real client, a start outside Development, and an address other than `127.0.0.1`.
 - A second change ends the first, and the question of the first is cancelled.
