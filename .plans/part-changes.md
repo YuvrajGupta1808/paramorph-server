@@ -33,7 +33,7 @@ One person on one computer needs one open change. A new one replaces it and stop
 
 ### No paid request by accident
 
-The server makes the real AI client only when `PARAMORPH_ALLOW_PAID_REQUESTS` is `yes`. Without it the server does not start, and says that this setting is missing. `.env.example` has it as `no`. A filled-in address and a working key are therefore not enough to spend money.
+The server makes the real AI client only when `PARAMORPH_ALLOW_PAID_REQUESTS` is `yes`. Otherwise it does not start, and says that this setting is missing or is not `yes`. `.env.example` has it as `no`. A filled-in address and a working key are therefore not enough to spend money.
 
 Until the owner's separate yes, only the program with the fake AI client below is used.
 
@@ -78,12 +78,13 @@ The messages on them are in [core](https://github.com/YuvrajGupta1808/paramorph-
 
 | Code | When |
 | --- | --- |
-| `400` | The body breaks the format |
+| `400` `invalid-request` | The body breaks the format |
 | `403` `request-not-trusted` | The `Origin`, the `Host` or the anti-forgery token is wrong or missing. The app reads the token again and tries once more, because a restarted server has a new one |
-| `404` | The change is unknown, over, or was replaced by a newer one |
-| `409` | The try has the wrong number, or is being worked on already |
-| `413` | The body is over 512 KB. The largest allowed part takes about 250 KB (estimate: 1,000 faces at 250 bytes) |
-| `500` | An unexpected error, without details |
+| `404` `part-change-not-found` | The change is unknown, over, or was replaced by a newer one |
+| `409` `attempt-in-progress` | This try is being worked on already |
+| `409` `wrong-attempt-number` | The try has another number than the one that is expected |
+| `413` `request-too-large` | The body is over 512 KB. The largest allowed part takes about 250 KB (estimate: 1,000 faces at 250 bytes) |
+| `500` `unexpected-error` | An unexpected error, without details |
 
 Errors have the form that the sign-in plan uses: `application/problem+json` with a fixed `code`, and no exception, path or text from the request.
 
@@ -91,11 +92,11 @@ Errors have the form that the sign-in plan uses: `application/problem+json` with
 
 | What happens | Result |
 | --- | --- |
-| The AI is slow, down, refuses the key or has no money left | `200` with the step `unavailable`, because it is an expected result of the loop. Core sets the [time limit and the repeats](https://github.com/YuvrajGupta1808/paramorph-core/blob/develop/.plans/ai-client.md#the-client): 60 seconds for a question, 120 for a step. The part is unchanged |
+| The AI is slow, down, refuses the key or has no money left | `200` with the step `unavailable`, because it is an expected result of the loop. Core sets the [time limit and the repeats](https://github.com/YuvrajGupta1808/paramorph-core/blob/develop/.plans/ai-client.md#the-client). The part is unchanged |
 | The connection is lost while the AI works | The app says so, and the part is unchanged. Sending the words again is a new change and a new paid request to the AI |
 | The page is closed or loaded again | The same. The server drops the old change when a new one starts |
 | The change is started in a second window | The second one wins. The first gets `404` |
-| The server is stopped | Its memory is empty. The next try gets `404` |
+| The server is stopped and started again | Its memory is empty and it has a new anti-forgery token. The next try gets `403`, and `404` once the app has read the new token |
 
 The server cannot tell why a change is gone. So for every `404` the app says the same: "This change is no longer open. The part was not changed."
 
@@ -115,11 +116,11 @@ With the real program in the test (`WebApplicationFactory`) and the fake AI clie
 - The browser's question for permission gets a yes for the right address and none for a wrong one.
 - Each missing setting stops the start. So does `PARAMORPH_ALLOW_PAID_REQUESTS=no` with the real client, a start outside Development, and an address other than `127.0.0.1`.
 - A second change ends the first, and the question of the first is cancelled.
-- One test for each code under [Routes](#routes). The same try sent twice at once gives one `200` and one `409`, and the AI is asked once.
+- One test for each code under [Routes](#routes). The same try sent twice at once gives one `200` and one `409` `attempt-in-progress`, and the AI is asked once.
 - The name of the AI company comes from the settings.
 - An unexpected exception becomes a `500` without details.
 
-For the try in the browser the test project also has a small program of its own. It starts the same server with a fake AI client, so a person can click through the app for free. The fake finds its hole or face by size in the question that it gets, because the app gives out the IDs. This program is in `tests/`, has no real AI client in it, and is never part of the server.
+For the try in the browser the test project also has a small program of its own. It starts the same server with a fake AI client, so a person can click through the app for free. The fake finds its hole or face by size in the question that it gets, because the app gives out the IDs. This program is in `tests/`, has no real AI client in it, and is never part of the server. It needs neither `PARAMORPH_ALLOW_PAID_REQUESTS` nor the three settings of the AI client, and uses `Fake AI` as the name of the company. The other settings are the same.
 
 ## Before it goes online
 
@@ -129,6 +130,8 @@ Not planned here. Each point needs its own plan and the owner's yes.
 - The progress of many people in PostgreSQL, because two copies of the server do not share their memory.
 - A limit for all accounts together for each day, which the sign-in plan asks for. A [spend cap](https://github.com/YuvrajGupta1808/paramorph-core/blob/develop/.plans/ai-client.md#what-the-public-documents-say) at the AI company is a second net, because it does not stop at once.
 - A source for the key that renews itself, when the AI takes only a token that ends ([AI client](https://github.com/YuvrajGupta1808/paramorph-core/blob/develop/.plans/ai-client.md#the-key-can-change-while-the-program-runs)).
+- A setting that chooses the source of the key: a fixed one from `PARAMORPH_AI_KEY`, or a renewed token of the server's own account at the host. The name `PARAMORPH_AI_KEY_SOURCE` is a proposal.
+- A start without the AI. Online, a missing AI setting or `PARAMORPH_ALLOW_PAID_REQUESTS` without `yes` must not stop the server, because the login runs in the same program. Only the AI then answers `unavailable`. On one computer the [rule above](#no-paid-request-by-accident) stays.
 - The sentence in the privacy page about what goes to the AI company.
 
 ## Done when
