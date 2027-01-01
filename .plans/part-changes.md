@@ -4,7 +4,7 @@
 - Status: On hold since 2027-01-01, because the AI builds new parts before it changes STEP files
 - Started: 2027-01-01
 
-This is the server's part of the work. The order across the repos is in [Core and the first AI change](https://github.com/YuvrajGupta1808/paramorph-studio/blob/docs/core-and-ai-plan/.plans/core-and-ai.md).
+This is the server's part of the work. The order across the repos is in [Core and the first AI change](https://github.com/YuvrajGupta1808/paramorph-studio/blob/develop/.plans/core-and-ai.md).
 
 ## Goal
 
@@ -13,7 +13,7 @@ A small program on the owner's computer takes a person's words from the app, let
 ## Out of scope
 
 - The login, the credit count and anything online. [What is missing for that](#before-it-goes-online) is listed, not planned.
-- What the AI is asked and how its answer is checked. That is in [core](https://github.com/YuvrajGupta1808/paramorph-core/blob/docs/ai-plans/.plans/part-changes.md).
+- What the AI is asked and how its answer is checked. That is in [core](https://github.com/YuvrajGupta1808/paramorph-core/blob/develop/.plans/part-changes.md).
 
 ## Approach
 
@@ -55,11 +55,11 @@ There is no login in this version. Any website that is open in the same browser 
 | `PARAMORPH_ALLOW_PAID_REQUESTS` | `no` |
 | `PARAMORPH_APP_URL` | `http://localhost:8080`, the same name as in the sign-in plan |
 
-The three of the [AI client](https://github.com/YuvrajGupta1808/paramorph-core/blob/docs/ai-plans/.plans/ai-client.md#settings) come on top. A missing one stops the start.
+The three of the [AI client](https://github.com/YuvrajGupta1808/paramorph-core/blob/develop/.plans/ai-client.md#settings) come on top. A missing one stops the start.
 
 ### Routes
 
-The messages on them are in [core](https://github.com/YuvrajGupta1808/paramorph-core/blob/docs/ai-plans/.plans/part-changes/messages.md).
+The messages on them are in [core](https://github.com/YuvrajGupta1808/paramorph-core/blob/develop/.plans/part-changes/messages.md).
 
 | Method and path | Sends | Answers |
 | --- | --- | --- |
@@ -67,7 +67,7 @@ The messages on them are in [core](https://github.com/YuvrajGupta1808/paramorph-
 | `POST /api/part-changes` | The person's words and the part description | `200` with the next step |
 | `POST /api/part-changes/{changeId}/attempts` | The number of the try, and the new part description or the problem | `200` with the next step |
 
-- The steps are those in the [AI loop](https://github.com/YuvrajGupta1808/paramorph-core/blob/docs/ai-plans/.plans/part-changes/ai-loop.md#two-calls). `impossible` and `gaveUp` are normal answers and come with `200`.
+- The steps are those in the [AI loop](https://github.com/YuvrajGupta1808/paramorph-core/blob/develop/.plans/part-changes/ai-loop.md#two-calls). `impossible` and `gaveUp` are normal answers and come with `200`.
 - The app shows the name of the AI company before the first request (CHG-11). It comes from the settings, so no name is in the code.
 - The server makes the ID of the change.
 - To stop, the app closes the request. The server then ends the question to the AI. No extra route is needed.
@@ -95,7 +95,7 @@ Errors have the form that the sign-in plan uses: `application/problem+json` with
 
 - [ ] The program with its routes, for one computer only, in one pull request
 
-It needs `paramorph-core` 0.2.0, and the shared CI has to check out submodules. The second is pull request 2 of the [sign-in plan](https://github.com/YuvrajGupta1808/paramorph-studio/blob/docs/sign-in-and-credits-plan/.plans/sign-in-and-credits/infra.md#the-shared-ci). Whichever plan gets there first makes that change.
+It needs `paramorph-core` 0.2.0, and the shared CI has to check out submodules. The second is pull request 2 of the [sign-in plan](https://github.com/YuvrajGupta1808/paramorph-studio/blob/develop/.plans/sign-in-and-credits/infra.md#the-shared-ci). Whichever plan gets there first makes that change.
 
 ## How it is tested
 
@@ -118,8 +118,8 @@ Not planned here. Each point needs its own plan and the owner's yes.
 
 - The sign-in plan, with the credit count behind `ICreditCheck`, and the account checked on every route.
 - The progress of many people in PostgreSQL, because two copies of the server do not share their memory.
-- A limit for all accounts together for each day, which the sign-in plan asks for. A [spend cap](https://github.com/YuvrajGupta1808/paramorph-core/blob/docs/ai-plans/.plans/ai-client.md#what-the-public-documents-say) at the AI company is a second net, because it does not stop at once.
-- A source for the key that renews itself, when the AI takes only a token that ends ([AI client](https://github.com/YuvrajGupta1808/paramorph-core/blob/docs/ai-plans/.plans/ai-client.md#the-key-can-change-while-the-program-runs)).
+- A limit for all accounts together for each day, which the sign-in plan asks for. A [spend cap](https://github.com/YuvrajGupta1808/paramorph-core/blob/develop/.plans/ai-client.md#what-the-public-documents-say) at the AI company is a second net, because it does not stop at once.
+- A source for the key that renews itself, when the AI takes only a token that ends ([AI client](https://github.com/YuvrajGupta1808/paramorph-core/blob/develop/.plans/ai-client.md#the-key-can-change-while-the-program-runs)).
 - The sentence in the privacy page about what goes to the AI company.
 
 ## Done when
@@ -129,4 +129,4 @@ Every test above passes in CI, without a network and without a key.
 ## Decisions
 
 - `part-changes` as the name of the route. It says what it is, and it does not clash with the sign-in routes.
-- The app asks and the server answers. The other options are [in core's plan](https://github.com/YuvrajGupta1808/paramorph-core/blob/docs/ai-plans/.plans/part-changes/messages.md#options-for-the-link).
+- The app asks and the server answers. The other options are [in core's plan](https://github.com/YuvrajGupta1808/paramorph-core/blob/develop/.plans/part-changes/messages.md#options-for-the-link).
