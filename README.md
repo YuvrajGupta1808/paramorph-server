@@ -15,9 +15,9 @@ No code yet. Apart from this README, the repo holds only shared setup files, suc
 ### Planned
 
 - An API that the app calls.
-- A PostgreSQL database and a file store for projects, so that a person can save on one computer and open on another ([ACC-6](https://github.com/YuvrajGupta1808/paramorph-studio/blob/develop/docs/product-requirements.md#login-and-accounts)).
-- Downloading your projects and deleting your account ([ACC-8](https://github.com/YuvrajGupta1808/paramorph-studio/blob/develop/docs/product-requirements.md#login-and-accounts)).
 - Checking a part online, with the files kept private and deleted afterwards ([REL-8 and REL-9](https://github.com/YuvrajGupta1808/paramorph-studio/blob/develop/docs/product-requirements.md#rel-putting-it-online)).
+- Downloading your projects and deleting your account ([ACC-8](https://github.com/YuvrajGupta1808/paramorph-studio/blob/develop/docs/product-requirements.md#login-and-accounts)).
+- Saving projects to an account, in a PostgreSQL database, so that a person can save on one computer and open on another ([ACC-6](https://github.com/YuvrajGupta1808/paramorph-studio/blob/develop/docs/product-requirements.md#login-and-accounts)).
 
 The plan is to build it with .NET (ASP.NET Core).
 
